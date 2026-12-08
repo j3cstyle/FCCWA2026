@@ -24,7 +24,9 @@ const cleanToken = (v) => {
 };
 const PAGE_ID = cleanId(process.env.FB_PAGE_ID);
 const TOKEN = cleanToken(process.env.FB_PAGE_TOKEN);
-const VERSION = process.env.FB_API_VERSION || 'v23.0';
+const VERSIONS = [...new Set([process.env.FB_API_VERSION, 'v27.0', 'v23.0', 'v21.0'].filter(Boolean))];
+let versionIdx = 0;
+let versionLocked = false;
 const LIMIT = Number(process.env.FB_POST_LIMIT || 12);
 const BASE = process.env.FB_GRAPH_BASE || 'https://graph.facebook.com';
 
@@ -40,23 +42,35 @@ if (!PAGE_ID || !TOKEN) {
 {
   const rawLen = (process.env.FB_PAGE_TOKEN || '').length;
   console.log(`Page ID: ${PAGE_ID.length} digits`);
-  console.log(`Token: ${TOKEN.length} characters (secret had ${rawLen}), starts with "${TOKEN.slice(0, 3)}", looks valid: ${/^EA[A-Za-z0-9_-]{20,}$/.test(TOKEN)}`);
+  console.log(`Token: ${TOKEN.length} characters (secret had ${rawLen}), looks valid: ${/^EA[A-Za-z0-9_-]{20,}$/.test(TOKEN)}`);
+  console.log(`Token starts with "${TOKEN.slice(0, 6)}" and ends with "${TOKEN.slice(-4)}"`);
 }
 
 async function graph(endpoint, params) {
-  const url = new URL(`${BASE}/${VERSION}/${endpoint}`);
-  Object.entries({ ...params, access_token: TOKEN }).forEach(([k, v]) => url.searchParams.set(k, v));
-  const res = await fetch(url);
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok || body.error) {
+  for (;;) {
+    const version = VERSIONS[versionIdx];
+    const url = new URL(`${BASE}/${version}/${endpoint}`);
+    Object.entries({ ...params, access_token: TOKEN }).forEach(([k, v]) => url.searchParams.set(k, v));
+    const res = await fetch(url);
+    const body = await res.json().catch(() => ({}));
+    if (res.ok && !body.error) {
+      if (!versionLocked) console.log(`Using Graph API ${version}`);
+      versionLocked = true;
+      return body;
+    }
     const e = body.error || {};
+    // token rejected: try the next API version once before giving up
+    if (e.code === 190 && !versionLocked && versionIdx < VERSIONS.length - 1) {
+      console.log(`Graph API ${version} rejected the token ("${e.message}"), trying ${VERSIONS[versionIdx + 1]}...`);
+      versionIdx++;
+      continue;
+    }
     let hint = '';
-    if (/cannot parse/i.test(e.message || '')) hint = '\n  -> The FB_PAGE_TOKEN secret is not a valid token string. Copy ONLY the access_token value (usually starts with EAA), without quotes, spaces or other text.';
+    if (/malformed|cannot parse|decrypt/i.test(e.message || '')) hint = '\n  -> The FB_PAGE_TOKEN secret is damaged (a character is wrong or missing). Copy the Page token again with the Copy button and paste it into the secret.';
     else if (e.code === 190) hint = '\n  -> The token is invalid or expired. Create a new Page Access Token and update the FB_PAGE_TOKEN secret.';
     if (e.code === 10 || e.code === 200) hint = '\n  -> Missing permission. Make sure the token has pages_show_list and pages_read_engagement.';
     throw new Error(`Facebook API error (${res.status}) on "${endpoint}": ${e.message || res.statusText}${hint}`);
   }
-  return body;
 }
 
 const safeName = (s) => s.replace(/[^A-Za-z0-9_-]/g, '_');
