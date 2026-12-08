@@ -1,68 +1,39 @@
 {
-  "updated": "2026-12-07T00:00:00.000Z",
-  "note": "SAMPLE DATA - this file is replaced automatically by the GitHub Action once your Facebook Page is connected.",
+  "updated": "2026-12-08T11:17:52.249Z",
   "page": {
-    "name": "Filipino Community Council of Western Australia",
-    "about": "Connecting Filipinos. Strengthening Community.",
-    "category": "Community Organisation",
-    "link": "",
-    "followers": null,
-    "picture": "css/img/logo.png"
+    "name": "FCCWA-Filipino Community Council of Western Australia Inc.",
+    "about": "Nonprofit organization",
+    "category": "Nonprofit organization",
+    "link": "https://www.facebook.com/1450540308142810",
+    "followers": 87,
+    "picture": "data/fb-images/page.jpg"
   },
   "posts": [
     {
-      "id": "sample_1",
-      "created_time": "2026-12-07T01:00:00+0000",
-      "message": "Sample post: this is how your Facebook updates will look on the website. 🇵🇭\nOnce your Page is connected, real posts will appear here automatically. #FCCWA #FilipinoCommunity",
-      "permalink": "https://www.facebook.com/",
-      "images": [],
+      "id": "1450540308142810_3622859171208124",
+      "created_time": "2026-12-02T13:47:54+0000",
+      "message": "",
+      "permalink": "https://www.facebook.com/122109867447563770/posts/3622859171208124?substory_index=3622859171208124",
+      "images": [
+        "data/fb-images/1450540308142810_3622859171208124-0.jpg"
+      ],
       "video": null,
-      "reactions": 89, "comments": 12, "shares": 3
+      "reactions": 8,
+      "comments": 0,
+      "shares": 2
     },
     {
-      "id": "sample_2",
-      "created_time": "2026-12-06T20:00:00+0000",
-      "message": "Sample post with one photo. Photos from your Facebook posts are saved to your repository so they never expire.",
-      "permalink": "https://www.facebook.com/",
-      "images": ["css/img/gallery/1.jpg"],
+      "id": "1450540308142810_122103648225563770",
+      "created_time": "2026-12-02T13:46:39+0000",
+      "message": "",
+      "permalink": "https://www.facebook.com/122109867447563770/posts/122103648225563770?substory_index=1529120550278671",
+      "images": [
+        "data/fb-images/1450540308142810_122103648225563770-0.jpg"
+      ],
       "video": null,
-      "reactions": 156, "comments": 23, "shares": 7
-    },
-    {
-      "id": "sample_3",
-      "created_time": "2026-12-06T10:00:00+0000",
-      "message": "Sample post with two photos. Long posts are shortened with a \"See more\" button, so one long announcement will not take over the whole feed.\n\nLine breaks from Facebook are kept.\n\nAnother paragraph here to show how it looks when a post is long enough to be clipped.\n\nAnd one more paragraph just to make this sample post longer than eight lines.\n\nLast line of the sample. #SeeMore",
-      "permalink": "https://www.facebook.com/",
-      "images": ["css/img/gallery/2.jpg", "css/img/gallery/3.jpg"],
-      "video": null,
-      "reactions": 423, "comments": 56, "shares": 45
-    },
-    {
-      "id": "sample_4",
-      "created_time": "2026-12-05T08:00:00+0000",
-      "message": "Sample post with four photos from a community event. 🎉",
-      "permalink": "https://www.facebook.com/",
-      "images": ["css/img/gallery/4.jpg", "css/img/gallery/5.jpg", "css/img/gallery/6.jpg", "css/img/gallery/7.jpg"],
-      "video": null,
-      "reactions": 512, "comments": 87, "shares": 34
-    },
-    {
-      "id": "sample_5",
-      "created_time": "2026-12-03T08:00:00+0000",
-      "message": "Sample video post. Videos show a thumbnail with a play button that opens the video on Facebook.",
-      "permalink": "https://www.facebook.com/",
-      "images": [],
-      "video": "css/img/gallery/6.jpg",
-      "reactions": 892, "comments": 67, "shares": 12
-    },
-    {
-      "id": "sample_6",
-      "created_time": "2026-11-20T08:00:00+0000",
-      "message": "Sample post with three photos.",
-      "permalink": "https://www.facebook.com/",
-      "images": ["css/img/gallery/1.jpg", "css/img/gallery/2.jpg", "css/img/gallery/3.jpg"],
-      "video": null,
-      "reactions": 61, "comments": 4, "shares": 2
+      "reactions": 5,
+      "comments": 1,
+      "shares": 1
     }
   ]
 }
