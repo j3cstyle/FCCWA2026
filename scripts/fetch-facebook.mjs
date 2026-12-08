@@ -14,8 +14,16 @@ import { mkdir, writeFile, readFile, readdir, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 
-const PAGE_ID = process.env.FB_PAGE_ID;
-const TOKEN = process.env.FB_PAGE_TOKEN;
+// Clean values pasted into GitHub Secrets (stray spaces, line breaks, quotes, or a whole
+// "access_token": "EAA..." snippet). Real Facebook tokens never contain spaces.
+const cleanId = (v) => (v || '').replace(/\D/g, '');
+const cleanToken = (v) => {
+  const raw = (v || '').trim();
+  const m = raw.match(/EA[A-Za-z0-9_-]{20,}/);
+  return m ? m[0] : raw.replace(/\s+/g, '').replace(/^["']+|["']+$/g, '');
+};
+const PAGE_ID = cleanId(process.env.FB_PAGE_ID);
+const TOKEN = cleanToken(process.env.FB_PAGE_TOKEN);
 const VERSION = process.env.FB_API_VERSION || 'v23.0';
 const LIMIT = Number(process.env.FB_POST_LIMIT || 12);
 const BASE = process.env.FB_GRAPH_BASE || 'https://graph.facebook.com';
@@ -28,6 +36,13 @@ if (!PAGE_ID || !TOKEN) {
   process.exit(1);
 }
 
+// Safe diagnostics (never prints the token itself)
+{
+  const rawLen = (process.env.FB_PAGE_TOKEN || '').length;
+  console.log(`Page ID: ${PAGE_ID.length} digits`);
+  console.log(`Token: ${TOKEN.length} characters (secret had ${rawLen}), starts with "${TOKEN.slice(0, 3)}", looks valid: ${/^EA[A-Za-z0-9_-]{20,}$/.test(TOKEN)}`);
+}
+
 async function graph(endpoint, params) {
   const url = new URL(`${BASE}/${VERSION}/${endpoint}`);
   Object.entries({ ...params, access_token: TOKEN }).forEach(([k, v]) => url.searchParams.set(k, v));
@@ -36,7 +51,8 @@ async function graph(endpoint, params) {
   if (!res.ok || body.error) {
     const e = body.error || {};
     let hint = '';
-    if (e.code === 190) hint = '\n  -> The token is invalid or expired. Create a new Page Access Token and update the FB_PAGE_TOKEN secret.';
+    if (/cannot parse/i.test(e.message || '')) hint = '\n  -> The FB_PAGE_TOKEN secret is not a valid token string. Copy ONLY the access_token value (usually starts with EAA), without quotes, spaces or other text.';
+    else if (e.code === 190) hint = '\n  -> The token is invalid or expired. Create a new Page Access Token and update the FB_PAGE_TOKEN secret.';
     if (e.code === 10 || e.code === 200) hint = '\n  -> Missing permission. Make sure the token has pages_show_list and pages_read_engagement.';
     throw new Error(`Facebook API error (${res.status}) on "${endpoint}": ${e.message || res.statusText}${hint}`);
   }
@@ -155,12 +171,26 @@ async function main() {
     if (!used.has(f)) await rm(path.join(IMG_DIR, f), { force: true });
   }
 
-  // only rewrite the JSON when something actually changed
+  // Only rewrite the JSON when something actually changed.
+  // Like/comment/share counts change constantly, so a counts-only change is saved at most once per hour
+  // (keeps the repo history clean and stays under the GitHub Pages build limit).
   let previous = null;
-  try { previous = JSON.parse(await readFile(OUT_JSON, 'utf8')); delete previous.updated; } catch { /* first run */ }
-  if (JSON.stringify(previous) === JSON.stringify(content)) {
-    console.log('No changes since last run.');
-    return;
+  try { previous = JSON.parse(await readFile(OUT_JSON, 'utf8')); } catch { /* first run */ }
+  if (previous) {
+    const prevUpdated = Date.parse(previous.updated) || 0;
+    delete previous.updated;
+    const stripCounts = (c) => JSON.stringify({
+      page: c.page,
+      posts: (c.posts || []).map(({ reactions, comments, shares, ...rest }) => rest)
+    });
+    if (JSON.stringify(previous) === JSON.stringify(content)) {
+      console.log('No changes since last run.');
+      return;
+    }
+    if (stripCounts(previous) === stripCounts(content) && Date.now() - prevUpdated < 60 * 60 * 1000) {
+      console.log('Only like/comment counts changed - will refresh them later.');
+      return;
+    }
   }
   await writeFile(OUT_JSON, JSON.stringify({ updated: new Date().toISOString(), ...content }, null, 2) + '\n');
   console.log(`Saved ${posts.length} posts to ${OUT_JSON}`);
