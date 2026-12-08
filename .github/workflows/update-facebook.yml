@@ -2,7 +2,7 @@ name: Update Facebook posts
 
 on:
   schedule:
-    - cron: '17 */3 * * *'     # every 3 hours (UTC)
+      - cron: '*/5 * * * *'      # every 5 minutes (fastest GitHub allows)
   workflow_dispatch:           # lets you press "Run workflow" manually
 
 permissions:
