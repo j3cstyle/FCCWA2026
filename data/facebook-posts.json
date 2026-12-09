@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-09T03:03:13.232Z",
+  "updated": "2026-12-09T03:12:03.883Z",
   "page": {
     "name": "FCCWA-Filipino Community Council of Western Australia Inc.",
     "about": "Nonprofit organization",
@@ -10,11 +10,13 @@
   },
   "posts": [
     {
-      "id": "1450540308142810_122110018323563770",
-      "created_time": "2026-12-08T16:24:04+0000",
-      "message": "test",
-      "permalink": "https://www.facebook.com/122110333737563770/posts/122110018323563770",
-      "images": [],
+      "id": "1450540308142810_122110337571563770",
+      "created_time": "2026-12-09T03:11:30+0000",
+      "message": "TEST",
+      "permalink": "https://www.facebook.com/122110333737563770/posts/122110337571563770",
+      "images": [
+        "data/fb-images/1450540308142810_122110337571563770-0.jpg"
+      ],
       "video": null,
       "reactions": 0,
       "comments": 0,
