@@ -1,19 +1,30 @@
 {
-  "updated": "2026-12-08T11:17:52.249Z",
+  "updated": "2026-12-09T03:03:13.232Z",
   "page": {
     "name": "FCCWA-Filipino Community Council of Western Australia Inc.",
     "about": "Nonprofit organization",
     "category": "Nonprofit organization",
     "link": "https://www.facebook.com/1450540308142810",
-    "followers": 87,
+    "followers": 88,
     "picture": "data/fb-images/page.jpg"
   },
   "posts": [
     {
+      "id": "1450540308142810_122110018323563770",
+      "created_time": "2026-12-08T16:24:04+0000",
+      "message": "test",
+      "permalink": "https://www.facebook.com/122110333737563770/posts/122110018323563770",
+      "images": [],
+      "video": null,
+      "reactions": 0,
+      "comments": 0,
+      "shares": 0
+    },
+    {
       "id": "1450540308142810_3622859171208124",
       "created_time": "2026-12-02T13:47:54+0000",
       "message": "",
-      "permalink": "https://www.facebook.com/122109867447563770/posts/3622859171208124?substory_index=3622859171208124",
+      "permalink": "https://www.facebook.com/122110333737563770/posts/3622859171208124?substory_index=3622859171208124",
       "images": [
         "data/fb-images/1450540308142810_3622859171208124-0.jpg"
       ],
@@ -26,7 +37,7 @@
       "id": "1450540308142810_122103648225563770",
       "created_time": "2026-12-02T13:46:39+0000",
       "message": "",
-      "permalink": "https://www.facebook.com/122109867447563770/posts/122103648225563770?substory_index=1529120550278671",
+      "permalink": "https://www.facebook.com/122110333737563770/posts/122103648225563770?substory_index=1529120550278671",
       "images": [
         "data/fb-images/1450540308142810_122103648225563770-0.jpg"
       ],
