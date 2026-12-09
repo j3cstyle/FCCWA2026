@@ -295,9 +295,11 @@
 
 
         <!-- FACEBOOK FEED: cards built from data/facebook-posts.json (kept fresh by the GitHub Action) -->
+        <!-- data-fb-raw-base: put https://raw.githubusercontent.com/YOUR-USERNAME/YOUR-REPO/main/ to read posts straight from GitHub (no Pages deployment wait). Leave "" to use the website's own copy. -->
         <!-- Optional: replace data-fb-page-url with your Page's username link, e.g. https://www.facebook.com/YourPageName -->
         <section id="facebook"
                  data-fb-src="data/facebook-posts.json"
+                 data-fb-raw-base=""
                  data-fb-limit="9"
                  data-fb-card-name="FCCWA"
                  data-fb-page-url="https://www.facebook.com/profile.php?id=1450540308142810">
@@ -305,7 +307,10 @@
                 <h2>Latest from Our Facebook Page</h2>
                 <p class="section-subtitle">Fresh news, announcements and photos from our community, shown here automatically as soon as we post them on Facebook.</p>
                 <div class="fb-shell">
-                    <div id="fb-root" aria-live="polite"></div>
+                    <div id="fb-root" aria-live="polite">
+                        <!-- FB-STATIC:START -->
+                        <!-- FB-STATIC:END -->
+                    </div>
                     <noscript><p style="text-align:center"><a href="https://www.facebook.com/profile.php?id=1450540308142810" target="_blank" rel="noopener noreferrer">View our posts on Facebook</a></p></noscript>
                 </div>
             </div>
