@@ -23,7 +23,7 @@ const cleanToken = (v) => {
   return m ? m[0] : raw.replace(/\s+/g, '').replace(/^["']+|["']+$/g, '');
 };
 const PAGE_ID = cleanId(process.env.FB_PAGE_ID);
-const TOKEN = cleanToken(process.env.FB_PAGE_TOKEN);
+let TOKEN = cleanToken(process.env.FB_PAGE_TOKEN);
 const VERSIONS = [...new Set([process.env.FB_API_VERSION, 'v27.0', 'v23.0', 'v21.0'].filter(Boolean))];
 let versionIdx = 0;
 let versionLocked = false;
@@ -68,6 +68,7 @@ async function graph(endpoint, params) {
     let hint = '';
     if (/malformed|cannot parse|decrypt/i.test(e.message || '')) hint = '\n  -> The FB_PAGE_TOKEN secret is damaged (a character is wrong or missing). Copy the Page token again with the Copy button and paste it into the secret.';
     else if (e.code === 190) hint = '\n  -> The token is invalid or expired. Create a new Page Access Token and update the FB_PAGE_TOKEN secret.';
+    if (e.code === 210) hint = '\n  -> A Page token is needed. Use the access_token of your Page from me/accounts (or select the Page in Graph API Explorer).';
     if (e.code === 10 || e.code === 200) hint = '\n  -> Missing permission. Make sure the token has pages_show_list and pages_read_engagement.';
     throw new Error(`Facebook API error (${res.status}) on "${endpoint}": ${e.message || res.statusText}${hint}`);
   }
@@ -110,6 +111,20 @@ function extractMedia(post) {
   return { images, video };
 }
 
+/** A User token can read the Page but not its posts (#210). If the user is an admin of the Page,
+ *  Facebook returns the Page token for it, so swap it in automatically. */
+async function ensurePageToken() {
+  try {
+    const r = await graph(PAGE_ID, { fields: 'access_token' });
+    if (r.access_token && r.access_token !== TOKEN) {
+      TOKEN = r.access_token;
+      console.log('Converted the User token into the Page token.');
+    }
+  } catch (err) {
+    console.log(`(Token conversion skipped: ${err.message})`);
+  }
+}
+
 async function main() {
   await mkdir(IMG_DIR, { recursive: true });
   const used = new Set();
@@ -125,6 +140,7 @@ async function main() {
     used.add('page.jpg');
   }
 
+  await ensurePageToken();
   console.log(`Fetching latest ${LIMIT} posts...`);
   const feed = await graph(`${PAGE_ID}/published_posts`, {
     limit: String(LIMIT),
