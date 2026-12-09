@@ -204,6 +204,9 @@
 .fb-skel:nth-child(3n+2) { height: 280px; }
 @keyframes fbShimmer { to { background-position: -200% 0; } }
 
+/* posts already present in index.html: do not replay the entrance animation */
+.fb-no-anim .fb-card { animation: none; }
+
 /* ---- Responsive ---- */
 @media (max-width: 900px) {
     .fb-feed { column-count: 2; }
