@@ -13,6 +13,11 @@
 
     const SRC = section.dataset.fbSrc || 'data/facebook-posts.json';
     const LIMIT = parseInt(section.dataset.fbLimit, 10) || 9;
+    /* Optional: read the data straight from GitHub (updates the moment the workflow commits,
+       no Pages deployment needed). Example: https://raw.githubusercontent.com/USERNAME/REPO/main/ */
+    let RAW_BASE = (section.dataset.fbRawBase || '').trim();
+    if (RAW_BASE && !RAW_BASE.endsWith('/')) RAW_BASE += '/';
+    const REFRESH_MS = 60 * 1000;                          // look for new posts every minute
     const FALLBACK_URL = section.dataset.fbPageUrl || 'https://www.facebook.com/';
     const FALLBACK_NAME = section.dataset.fbName || 'Our Facebook Page';
     const CARD_NAME = section.dataset.fbCardName || '';   // short name shown on each card (optional)
@@ -48,8 +53,10 @@
         return String(n);
     };
 
+    const parseDate = (iso) => new Date(String(iso || '').replace(/([+-]\d{2})(\d{2})$/, '$1:$2'));
+
     const timeAgo = (iso) => {
-        const t = new Date(iso);
+        const t = parseDate(iso);
         if (isNaN(t)) return '';
         const s = Math.max(0, (Date.now() - t.getTime()) / 1000);
         const plural = (v, w) => v + ' ' + w + (v === 1 ? '' : 's') + ' ago';
@@ -158,7 +165,7 @@
         meta.append(el('div', 'fb-name', name));
         const time = externalLink('fb-time', post.permalink);
         time.textContent = timeAgo(post.created_time);
-        time.title = post.created_time ? new Date(post.created_time).toLocaleString('en-AU') : '';
+        time.title = post.created_time && !isNaN(parseDate(post.created_time)) ? parseDate(post.created_time).toLocaleString('en-AU') : '';
         meta.append(time);
         const badge = el('span', 'fb-badge');
         badge.innerHTML = ICON.fb;
@@ -167,7 +174,7 @@
 
         if (post.message) {
             const text = el('p', 'fb-text');
-            text.append(richText(post.message));
+            text.append(richText(String(post.message)));
             card.append(text);
         }
 
@@ -228,13 +235,17 @@
     /* ---------- go ---------- */
     const render = (data) => {
         const page = data.page || {};
-        const posts = (data.posts || []).slice(0, LIMIT);
+        const posts = (data.posts || []).filter((p) => p && typeof p === 'object').slice(0, LIMIT);
         if (!posts.length) return showMessage('No posts to show yet. Please check our Facebook page for the latest updates.', page.link);
 
         root.replaceChildren();
         root.append(buildHeader(page));
         const feed = el('div', 'fb-feed');
-        posts.forEach((p, i) => feed.append(buildCard(p, page, i)));
+        posts.forEach((p, i) => {
+            try { feed.append(buildCard(p || {}, page, i)); }
+            catch (err) { console.error('[FB feed] skipped a post that could not be drawn:', p && p.id, err); }
+        });
+        console.info('[FB feed] showing ' + feed.children.length + ' of ' + (data.posts || []).length + ' posts, data updated ' + (data.updated || 'unknown'));
         root.append(feed);
 
         const more = el('div', 'fb-footer-action');
@@ -246,12 +257,52 @@
         requestAnimationFrame(() => addSeeMore(feed));
     };
 
-    showSkeleton();
-    fetch(SRC, { cache: 'no-cache' })
-        .then((r) => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-        .then(render)
+    let lastSig = '';
+    const signature = (d) => JSON.stringify([d.page, d.posts]);
+
+    /* The ?v= value changes every minute, so no cache can serve an old copy */
+    const fetchJson = (url) => {
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 10000);
+        const full = url + (url.includes('?') ? '&' : '?') + 'v=' + Math.floor(Date.now() / 60000);
+        return fetch(full, { cache: 'no-store', signal: ctrl.signal })
+            .then((r) => { clearTimeout(timer); if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+    };
+
+    /* when the data comes from GitHub, image paths like data/fb-images/x.jpg must point to GitHub too */
+    const absolutize = (d) => {
+        const fix = (u) => (typeof u === 'string' && u && !/^(https?:)?\/\/|^data:/i.test(u) ? RAW_BASE + u.replace(/^\//, '') : u);
+        if (d.page) d.page.picture = fix(d.page.picture);
+        (d.posts || []).forEach((p) => {
+            if (!p || typeof p !== 'object') return;
+            if (Array.isArray(p.images)) p.images = p.images.map(fix);
+            p.video = fix(p.video);
+        });
+        return d;
+    };
+
+    const loadData = () => {
+        if (!RAW_BASE) return fetchJson(SRC);
+        return fetchJson(RAW_BASE + SRC.replace(/^\//, ''))
+            .then(absolutize)
+            .catch((err) => { console.warn('[FB feed] GitHub data not available, using the website copy:', err.message); return fetchJson(SRC); });
+    };
+
+    if (root.children.length) root.classList.add('fb-no-anim');   // posts already written into index.html
+    else showSkeleton();
+    loadData()
+        .then((d) => { lastSig = signature(d); render(d); })
         .catch((err) => {
             console.error('Facebook feed could not be loaded:', err);
             showMessage('Our latest posts could not be loaded right now.');
         });
+
+    /* auto-refresh: redraw only when the data file really changed */
+    setInterval(() => {
+        if (document.hidden) return;
+        loadData().then((d) => {
+            const sig = signature(d);
+            if (sig !== lastSig) { lastSig = sig; render(d); }
+        }).catch(() => { /* keep showing what we have */ });
+    }, REFRESH_MS);
 })();
