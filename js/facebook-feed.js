@@ -13,10 +13,22 @@
 
     const SRC = section.dataset.fbSrc || 'data/facebook-posts.json';
     const LIMIT = parseInt(section.dataset.fbLimit, 10) || 9;
-    /* Optional: read the data straight from GitHub (updates the moment the workflow commits,
-       no Pages deployment needed). Example: https://raw.githubusercontent.com/USERNAME/REPO/main/ */
-    let RAW_BASE = (section.dataset.fbRawBase || '').trim();
-    if (RAW_BASE && !RAW_BASE.endsWith('/')) RAW_BASE += '/';
+    /* Read the posts straight from GitHub (raw.githubusercontent.com) so a new post shows up
+       without waiting for a GitHub Pages deployment.
+       data-fb-raw-base="auto"  -> work it out from the website address (USERNAME.github.io/REPO)
+       data-fb-raw-base="https://raw.githubusercontent.com/USER/REPO/main/"  -> use this address
+       data-fb-raw-base=""      -> off (use only the copy that is published with the website) */
+    const detectRawBases = () => {
+        const attr = (section.dataset.fbRawBase || '').trim();
+        if (attr && attr.toLowerCase() !== 'auto') return [attr.endsWith('/') ? attr : attr + '/'];
+        if (!attr || !/\.github\.io$/i.test(location.hostname)) return [];
+        const user = location.hostname.split('.')[0];
+        const first = location.pathname.split('/').filter(Boolean)[0] || '';
+        const repo = first && !first.includes('.') ? first : user + '.github.io';
+        return ['main', 'master'].map((br) => 'https://raw.githubusercontent.com/' + user + '/' + repo + '/' + br + '/');
+    };
+    const RAW_BASES = detectRawBases();
+    let rawIdx = 0;
     const REFRESH_MS = 60 * 1000;                          // look for new posts every minute
     const FALLBACK_URL = section.dataset.fbPageUrl || 'https://www.facebook.com/';
     const FALLBACK_NAME = section.dataset.fbName || 'Our Facebook Page';
@@ -270,8 +282,8 @@
     };
 
     /* when the data comes from GitHub, image paths like data/fb-images/x.jpg must point to GitHub too */
-    const absolutize = (d) => {
-        const fix = (u) => (typeof u === 'string' && u && !/^(https?:)?\/\/|^data:/i.test(u) ? RAW_BASE + u.replace(/^\//, '') : u);
+    const absolutize = (d, base) => {
+        const fix = (u) => (typeof u === 'string' && u && !/^(https?:)?\/\/|^data:/i.test(u) ? base + u.replace(/^\//, '') : u);
         if (d.page) d.page.picture = fix(d.page.picture);
         (d.posts || []).forEach((p) => {
             if (!p || typeof p !== 'object') return;
@@ -281,11 +293,28 @@
         return d;
     };
 
+    const loadFromGitHub = async () => {
+        let lastErr = new Error('no GitHub address');
+        for (let i = 0; i < RAW_BASES.length; i++) {
+            const idx = (rawIdx + i) % RAW_BASES.length;
+            const base = RAW_BASES[idx];
+            try {
+                const d = absolutize(await fetchJson(base + SRC.replace(/^\//, '')), base);
+                if (!d || !Array.isArray(d.posts)) throw new Error('bad data');
+                rawIdx = idx;
+                console.info('[FB feed] data source: GitHub (' + base + ')');
+                return d;
+            } catch (err) { lastErr = err; }
+        }
+        throw lastErr;
+    };
+
     const loadData = () => {
-        if (!RAW_BASE) return fetchJson(SRC);
-        return fetchJson(RAW_BASE + SRC.replace(/^\//, ''))
-            .then(absolutize)
-            .catch((err) => { console.warn('[FB feed] GitHub data not available, using the website copy:', err.message); return fetchJson(SRC); });
+        if (!RAW_BASES.length) return fetchJson(SRC);
+        return loadFromGitHub().catch((err) => {
+            console.warn('[FB feed] GitHub data not available, using the website copy:', err.message);
+            return fetchJson(SRC);
+        });
     };
 
     if (root.children.length) root.classList.add('fb-no-anim');   // posts already written into index.html
