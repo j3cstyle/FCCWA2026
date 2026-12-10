@@ -8,7 +8,7 @@
  *   FB_PAGE_ID     - numeric ID of the Facebook Page
  *   FB_PAGE_TOKEN  - Page Access Token (see SETUP-FACEBOOK.md)
  * Optional:
- *   FB_API_VERSION (default v23.0)   FB_POST_LIMIT (default 12)
+ *   FB_API_VERSION (default v23.0)   FB_POST_LIMIT (default 15)
  */
 import { mkdir, writeFile, readFile, readdir, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
@@ -27,7 +27,7 @@ let TOKEN = cleanToken(process.env.FB_PAGE_TOKEN);
 const VERSIONS = [...new Set([process.env.FB_API_VERSION, 'v27.0', 'v23.0', 'v21.0'].filter(Boolean))];
 let versionIdx = 0;
 let versionLocked = false;
-const LIMIT = Number(process.env.FB_POST_LIMIT || 12);
+const LIMIT = Number(process.env.FB_POST_LIMIT || 15);   // posts kept in the data file (the website shows data-fb-limit of them)
 const BASE = process.env.FB_GRAPH_BASE || 'https://graph.facebook.com';
 
 const OUT_JSON = 'data/facebook-posts.json';
@@ -142,19 +142,43 @@ async function main() {
 
   await ensurePageToken();
   console.log(`Fetching latest ${LIMIT} posts...`);
-  const feed = await graph(`${PAGE_ID}/published_posts`, {
-    limit: String(LIMIT),
-    fields: [
-      'id', 'created_time', 'message', 'permalink_url', 'status_type', 'full_picture',
-      'attachments{media_type,type,url,media{image{src}},subattachments{media_type,media{image{src}},url}}',
-      'shares',
-      'reactions.summary(total_count).limit(0)',
-      'comments.summary(total_count).limit(0)'
-    ].join(',')
-  });
+  const fields = [
+    'id', 'created_time', 'message', 'permalink_url', 'status_type', 'full_picture',
+    'attachments{media_type,type,url,media{image{src}},subattachments{media_type,media{image{src}},url}}',
+    'shares',
+    'reactions.summary(total_count).limit(0)',
+    'comments.summary(total_count).limit(0)'
+  ].join(',');
+
+  // Ask Facebook for a few posts at a time (big requests are refused with "reduce the amount of
+  // data"), and keep following the "next page" cursor until there are enough (max 8 pages).
+  const rawPosts = [];
+  let after = null;
+  let pageSize = Number(process.env.FB_PAGE_SIZE || 6);
+  for (let page = 0; page < 8 && rawPosts.length < LIMIT + 5; ) {
+    const params = { limit: String(pageSize), fields };
+    if (after) params.after = after;
+    let feed;
+    try {
+      feed = await graph(`${PAGE_ID}/published_posts`, params);
+    } catch (err) {
+      if (/reduce the amount of data/i.test(err.message) && pageSize > 1) {
+        pageSize = Math.max(1, Math.floor(pageSize / 2));
+        console.log(`Facebook asked for a smaller request, trying ${pageSize} posts per page...`);
+        continue;
+      }
+      throw err;
+    }
+    page++;
+    rawPosts.push(...(feed.data || []));
+    after = feed.paging && feed.paging.next ? feed.paging.cursors && feed.paging.cursors.after : null;
+    if (!after) break;
+  }
+  console.log(`Facebook returned ${rawPosts.length} posts.`);
 
   const posts = [];
-  for (const p of feed.data || []) {
+  for (const p of rawPosts) {
+    if (posts.length >= LIMIT) break;
     const { images, video } = extractMedia(p);
     if (!p.message && !images.length && !video) continue;     // nothing worth showing
 
