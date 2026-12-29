@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-29T00:47:05.460Z",
+  "updated": "2026-12-29T07:45:44.335Z",
   "page": {
     "name": "FCCWA-Filipino Community Council of Western Australia Inc.",
     "about": "Nonprofit organization",
@@ -9,6 +9,17 @@
     "picture": "data/fb-images/page.jpg"
   },
   "posts": [
+    {
+      "id": "1450540308142810_122119118109563770",
+      "created_time": "2026-12-29T07:21:07+0000",
+      "message": "Saint Mary's Cathedral, Perth, 9th and last night of Simbang Gabi.",
+      "permalink": "https://www.facebook.com/122110333737563770/posts/122119118109563770",
+      "images": [],
+      "video": null,
+      "reactions": 0,
+      "comments": 0,
+      "shares": 0
+    },
     {
       "id": "1450540308142810_122118870867563770",
       "created_time": "2026-12-28T14:22:38+0000",
@@ -20,7 +31,7 @@
       "video": null,
       "reactions": 0,
       "comments": 0,
-      "shares": 0
+      "shares": 1
     },
     {
       "id": "1450540308142810_122116956507563770",
@@ -37,7 +48,7 @@
       "video": null,
       "reactions": 3,
       "comments": 0,
-      "shares": 1
+      "shares": 0
     },
     {
       "id": "1450540308142810_122114440971563770",
